@@ -1,0 +1,48 @@
+{
+  "id": "workflow-diagram",
+  "renderer": "fields",
+  "repo": "asale-lab-workflow-diagram",
+  "post": "ai-workflow-diagram-comparison",
+  "upstream": "Mermaid",
+  "reference": "https://github.com/mermaid-js/mermaid",
+  "keywords": [
+    "AI flowchart",
+    "Mermaid",
+    "workflow diagram",
+    "GPT vs Claude"
+  ],
+  "max_output_tokens": 384,
+  "copy": {
+    "en": [
+      "AI flowchart comparison: GPT-6.3 Astra vs Claude Fable 5.2",
+      "Turn a refund policy into a directed workflow and check whether both models preserve the review and rejection branches."
+    ],
+    "zh": [
+      "AI 流程图对比：GPT-6.3 Astra 与 Claude Fable 5.2",
+      "把一段退款政策转换成有向流程图，检查两个模型是否保留人工审核和拒绝分支。"
+    ],
+    "zh-TW": [
+      "AI 流程圖比較：GPT-6.3 Astra 與 Claude Fable 5.2",
+      "把退款政策轉成有向流程圖，檢查模型是否保留人工審核與拒絕路徑。"
+    ]
+  },
+  "prompt": "Build a directed workflow from this fictional refund policy. A new request goes to eligibility. Eligibility rejects a request outside the refund window. If it is inside the window, a low-value request goes straight to refund. A high-value request goes to manual review. Approved review goes to refund and denied review goes to reject. Refund and reject both close the case. Use these node IDs only: request, eligibility, review, refund, reject, closed. Return bare JSON like {\"edges\":[\"from>to\"]}. Do not include explanations, Markdown or additional fields.",
+  "expected": {
+    "edges": [
+      "request>eligibility",
+      "eligibility>reject",
+      "eligibility>refund",
+      "eligibility>review",
+      "review>refund",
+      "review>reject",
+      "refund>closed",
+      "reject>closed"
+    ]
+  },
+  "title": "AI flowchart comparison: GPT-6.3 Astra vs Claude Fable 5.2",
+  "description": "Turn a refund policy into a directed workflow and check whether both models preserve the review and rejection branches.",
+  "models": [
+    "gpt-6.3-astra",
+    "claude-fable-5-2"
+  ]
+}
