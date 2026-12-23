@@ -31,14 +31,19 @@ if (response.ok) {
         score.textContent = cases.filter(item => item.mismatches.length === 0).length + ' / ' + cases.length + ' exact matches';
         panel.append(score);
       } else {
+        const checks = config.cases.flatMap(case_ => Object.entries(case_.expected).map(([field, expected]) => ({
+          label: case_.id + ' · ' + field, expected, actual: value[case_.id]?.[field],
+        })));
         const score = document.createElement('p');
-        score.textContent = Object.entries(config.expected).map(([name, expected]) => {
-          const actual = value[name];
-          const same = Array.isArray(expected) && Array.isArray(actual)
-            ? JSON.stringify([...expected].sort()) === JSON.stringify([...actual].sort()) : actual === expected;
-          return name + ' ' + (same ? '✓' : '✗');
-        }).join(' · ');
+        score.textContent = checks.filter(row => row.actual === row.expected).length + ' / ' + checks.length + ' matching fields';
         panel.append(score);
+        const mismatches = document.createElement('ul');
+        for (const row of checks.filter(row => row.actual !== row.expected)) {
+          const item = document.createElement('li');
+          item.textContent = row.label + ', expected ' + JSON.stringify(row.expected) + ', got ' + (JSON.stringify(row.actual) ?? 'missing');
+          mismatches.append(item);
+        }
+        panel.append(mismatches);
       }
     } catch { /* The original response below includes formatting errors. */ }
     panel.append(raw);

@@ -1,6 +1,6 @@
 {
   "id": "workflow-diagram",
-  "renderer": "fields",
+  "renderer": "challenge",
   "repo": "asale-lab-workflow-diagram",
   "post": "ai-workflow-diagram-comparison",
   "upstream": "Mermaid",
@@ -11,7 +11,7 @@
     "workflow diagram",
     "GPT vs Claude"
   ],
-  "max_output_tokens": 384,
+  "max_output_tokens": 1400,
   "copy": {
     "en": [
       "AI flowchart comparison: GPT-6.3 Astra vs Claude Fable 5.2",
@@ -26,23 +26,121 @@
       "把退款政策轉成有向流程圖，檢查模型是否保留人工審核與拒絕路徑。"
     ]
   },
-  "prompt": "Build a directed workflow from this fictional refund policy. A new request goes to eligibility. Eligibility rejects a request outside the refund window. If it is inside the window, a low-value request goes straight to refund. A high-value request goes to manual review. Approved review goes to refund and denied review goes to reject. Refund and reject both close the case. Use these node IDs only: request, eligibility, review, refund, reject, closed. Return bare JSON like {\"edges\":[\"from>to\"]}. Do not include explanations, Markdown or additional fields.",
-  "expected": {
-    "edges": [
-      "request>eligibility",
-      "eligibility>reject",
-      "eligibility>refund",
-      "eligibility>review",
-      "review>refund",
-      "review>reject",
-      "refund>closed",
-      "reject>closed"
-    ]
-  },
+  "prompt": "Given each event, apply refund policy rules in this exact priority order. (1) Day above 30: reject / late. (2) If prior refund reaches the amount: close / already_refunded. (3) If active dispute: hold / active_dispute. (4) If returned item has not arrived: hold / await_return. (5) Remaining amount is amount minus prior refund. At most 5000 cents: refund / eligible regardless of review. (6) For remaining above 5000: denied review means reject / review_denied, approved means refund / review_approved, and no review means hold / review_required. Use 0 refund_cents except on refund decisions, where it is the remaining amount. Unspecified prior refund is zero. Return a JSON object keyed by the provided IDs. The only fields for each event are decision, reason, refund_cents. Return bare JSON.\n\nR1: Day 31, amount 4000, arrived=false, disputed=true, review approved.\nR2: Day 30, amount 5000, arrived=true, disputed=false, prior refund=0, no review.\nR3: Day 30, amount 5001, arrived=true, disputed=false, prior refund=0, no review.\nR4: Day 12, amount 8000, arrived=true, disputed=true, prior refund=0, manual review approved.\nR5: Day 6, amount 9200, arrived=false, disputed=false, no prior refund, manual review approved.\nR6: Day 4, amount 8000, arrived=true, disputed=false, prior refund=3000, no review.\nR7: Day 4, amount 8000, arrived=true, disputed=false, prior refund=8000, manual review approved.\nR8: Day 4, amount 8000, arrived=true, disputed=false, prior refund=2999, manual review denied.\nR9: Day 4, amount 8000, arrived=true, disputed=false, prior refund=2999, manual review approved.\nR10: Day 4, amount 8000, arrived=false, disputed=true, prior refund=8000, no review.\nR11: Day 3, amount 2500, arrived=false, disputed=true, prior refund=0, no review.\nR12: Day 5, amount 4400, arrived=true, disputed=false, prior refund=0, manual review denied.",
   "title": "AI flowchart comparison: GPT-6.3 Astra vs Claude Fable 5.2",
   "description": "Turn a refund policy into a directed workflow and check whether both models preserve the review and rejection branches.",
   "models": [
     "gpt-6.3-astra",
     "claude-fable-5-2"
+  ],
+  "cases": [
+    {
+      "id": "R1",
+      "input": "Day 31, amount 4000, arrived=false, disputed=true, review approved.",
+      "expected": {
+        "decision": "reject",
+        "reason": "late",
+        "refund_cents": 0
+      }
+    },
+    {
+      "id": "R2",
+      "input": "Day 30, amount 5000, arrived=true, disputed=false, prior refund=0, no review.",
+      "expected": {
+        "decision": "refund",
+        "reason": "eligible",
+        "refund_cents": 5000
+      }
+    },
+    {
+      "id": "R3",
+      "input": "Day 30, amount 5001, arrived=true, disputed=false, prior refund=0, no review.",
+      "expected": {
+        "decision": "hold",
+        "reason": "review_required",
+        "refund_cents": 0
+      }
+    },
+    {
+      "id": "R4",
+      "input": "Day 12, amount 8000, arrived=true, disputed=true, prior refund=0, manual review approved.",
+      "expected": {
+        "decision": "hold",
+        "reason": "active_dispute",
+        "refund_cents": 0
+      }
+    },
+    {
+      "id": "R5",
+      "input": "Day 6, amount 9200, arrived=false, disputed=false, no prior refund, manual review approved.",
+      "expected": {
+        "decision": "hold",
+        "reason": "await_return",
+        "refund_cents": 0
+      }
+    },
+    {
+      "id": "R6",
+      "input": "Day 4, amount 8000, arrived=true, disputed=false, prior refund=3000, no review.",
+      "expected": {
+        "decision": "refund",
+        "reason": "eligible",
+        "refund_cents": 5000
+      }
+    },
+    {
+      "id": "R7",
+      "input": "Day 4, amount 8000, arrived=true, disputed=false, prior refund=8000, manual review approved.",
+      "expected": {
+        "decision": "close",
+        "reason": "already_refunded",
+        "refund_cents": 0
+      }
+    },
+    {
+      "id": "R8",
+      "input": "Day 4, amount 8000, arrived=true, disputed=false, prior refund=2999, manual review denied.",
+      "expected": {
+        "decision": "reject",
+        "reason": "review_denied",
+        "refund_cents": 0
+      }
+    },
+    {
+      "id": "R9",
+      "input": "Day 4, amount 8000, arrived=true, disputed=false, prior refund=2999, manual review approved.",
+      "expected": {
+        "decision": "refund",
+        "reason": "review_approved",
+        "refund_cents": 5001
+      }
+    },
+    {
+      "id": "R10",
+      "input": "Day 4, amount 8000, arrived=false, disputed=true, prior refund=8000, no review.",
+      "expected": {
+        "decision": "close",
+        "reason": "already_refunded",
+        "refund_cents": 0
+      }
+    },
+    {
+      "id": "R11",
+      "input": "Day 3, amount 2500, arrived=false, disputed=true, prior refund=0, no review.",
+      "expected": {
+        "decision": "hold",
+        "reason": "active_dispute",
+        "refund_cents": 0
+      }
+    },
+    {
+      "id": "R12",
+      "input": "Day 5, amount 4400, arrived=true, disputed=false, prior refund=0, manual review denied.",
+      "expected": {
+        "decision": "refund",
+        "reason": "eligible",
+        "refund_cents": 4400
+      }
+    }
   ]
 }
